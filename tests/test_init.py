@@ -11,9 +11,9 @@ from custom_components.sidebar_links import panel_url_path
 from custom_components.sidebar_links.const import DOMAIN, MODULE_URL, SUBENTRY_TYPE_LINK
 
 
-def _link(title: str, target: str, icon: str = "mdi:link") -> ConfigSubentryData:
+def _link(title: str, target: str, icon: str = "mdi:link", **extra: bool) -> ConfigSubentryData:
     return ConfigSubentryData(
-        data={"icon": icon, "target": target},
+        data={"icon": icon, "target": target, **extra},
         subentry_type=SUBENTRY_TYPE_LINK,
         title=title,
         unique_id=None,
@@ -57,6 +57,31 @@ async def test_setup_registers_panel_per_link(hass: HomeAssistant, stub_dependen
     assert logs.config["target"] == "/config/logs"
     assert logs.config["_panel_custom"]["module_url"] == MODULE_URL
     assert logs.config["_panel_custom"]["name"] == "sidebar-links-redirect"
+    # Links saved before require_admin existed stay visible to everyone.
+    assert logs.require_admin is False
+
+
+async def test_webpage_link_registers_iframe_panel(hass: HomeAssistant) -> None:
+    entry = await _setup(hass, _link("Proxmox", "https://pve.example.com:8006", "mdi:server"))
+    subentry_id = next(iter(entry.subentries))
+
+    panel = _panels(hass)[panel_url_path(subentry_id)]
+    assert panel.component_name == "iframe"
+    assert panel.config == {"url": "https://pve.example.com:8006"}
+    assert panel.sidebar_title == "Proxmox"
+    assert panel.sidebar_icon == "mdi:server"
+
+
+async def test_require_admin_applies_to_both_panel_types(hass: HomeAssistant) -> None:
+    await _setup(
+        hass,
+        _link("Logs", "/config/logs", require_admin=True),
+        _link("Proxmox", "https://pve.example.com", require_admin=True),
+        _link("Tools", "/config/tools", require_admin=False),
+    )
+
+    admin = {p.sidebar_title: p.require_admin for p in _panels(hass).values()}
+    assert admin == {"Logs": True, "Proxmox": True, "Tools": False}
 
 
 async def test_unload_removes_panels(hass: HomeAssistant) -> None:

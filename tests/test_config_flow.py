@@ -53,23 +53,48 @@ async def test_add_link(hass: HomeAssistant) -> None:
     assert result["type"] is FlowResultType.CREATE_ENTRY
     subentry = next(iter(entry.subentries.values()))
     assert subentry.title == "Logs"
-    assert dict(subentry.data) == {"icon": "mdi:text", "target": "/config/logs"}
+    assert dict(subentry.data) == {
+        "icon": "mdi:text",
+        "target": "/config/logs",
+        "require_admin": False,
+    }
+
+
+async def test_add_webpage_link_admin_only(hass: HomeAssistant) -> None:
+    entry = await _entry(hass)
+    result = await hass.config_entries.subentries.async_init(
+        (entry.entry_id, SUBENTRY_TYPE_LINK), context={"source": config_entries.SOURCE_USER}
+    )
+    result = await hass.config_entries.subentries.async_configure(
+        result["flow_id"],
+        {
+            "title": "Proxmox",
+            "icon": "mdi:server",
+            "target": "https://pve.example.com:8006",
+            "require_admin": True,
+        },
+    )
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    subentry = next(iter(entry.subentries.values()))
+    assert dict(subentry.data) == {
+        "icon": "mdi:server",
+        "target": "https://pve.example.com:8006",
+        "require_admin": True,
+    }
 
 
 @pytest.mark.parametrize(
     ("user_input", "errors"),
     [
-        (
-            {"title": "Logs", "icon": "mdi:text", "target": "config/logs"},
-            {"target": "invalid_target"},
-        ),
-        (
-            {"title": "Logs", "icon": "mdi:text", "target": "https://example.com"},
-            {"target": "invalid_target"},
-        ),
-        (
-            {"title": "Logs", "icon": "mdi:text", "target": "//example.com/x"},
-            {"target": "invalid_target"},
+        *(
+            ({"title": "Logs", "icon": "mdi:text", "target": target}, {"target": "invalid_target"})
+            for target in (
+                "config/logs",
+                "//example.com/x",
+                "https://",
+                "ftp://example.com",
+                "javascript:alert(1)",
+            )
         ),
         (
             {"title": "  ", "icon": "mdi:text", "target": "/config/logs"},
@@ -106,10 +131,15 @@ async def test_reconfigure_link(hass: HomeAssistant) -> None:
     assert result["type"] is FlowResultType.FORM
 
     result = await hass.config_entries.subentries.async_configure(
-        result["flow_id"], {"title": "Tools", "icon": "mdi:hammer", "target": "/config/tools"}
+        result["flow_id"],
+        {"title": "Tools", "icon": "mdi:hammer", "target": "/config/tools", "require_admin": True},
     )
     assert result["type"] is FlowResultType.ABORT
     assert result["reason"] == "reconfigure_successful"
     subentry = entry.subentries[subentry_id]
     assert subentry.title == "Tools"
-    assert dict(subentry.data) == {"icon": "mdi:hammer", "target": "/config/tools"}
+    assert dict(subentry.data) == {
+        "icon": "mdi:hammer",
+        "target": "/config/tools",
+        "require_admin": True,
+    }

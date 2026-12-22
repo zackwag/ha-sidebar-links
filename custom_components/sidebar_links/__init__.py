@@ -1,10 +1,10 @@
-"""Sidebar Links: sidebar entries that open any Home Assistant path."""
+"""Sidebar Links: sidebar entries that open a Home Assistant path or a web page."""
 
 from __future__ import annotations
 
 from pathlib import Path
 
-from homeassistant.components.frontend import async_remove_panel
+from homeassistant.components.frontend import async_register_built_in_panel, async_remove_panel
 from homeassistant.components.http import StaticPathConfig
 from homeassistant.components.panel_custom import async_register_panel
 from homeassistant.config_entries import ConfigEntry
@@ -12,7 +12,14 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.typing import ConfigType
 
-from .const import CONF_ICON, CONF_TARGET, DOMAIN, MODULE_URL, WEBCOMPONENT_NAME
+from .const import (
+    CONF_ICON,
+    CONF_REQUIRE_ADMIN,
+    CONF_TARGET,
+    DOMAIN,
+    MODULE_URL,
+    WEBCOMPONENT_NAME,
+)
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
@@ -45,15 +52,31 @@ async def async_setup_entry(hass: HomeAssistant, entry: SidebarLinksConfigEntry)
     entry.runtime_data = []
     for subentry in entry.subentries.values():
         url_path = panel_url_path(subentry.subentry_id)
-        await async_register_panel(
-            hass,
-            frontend_url_path=url_path,
-            webcomponent_name=WEBCOMPONENT_NAME,
-            sidebar_title=subentry.title,
-            sidebar_icon=subentry.data[CONF_ICON],
-            module_url=MODULE_URL,
-            config={CONF_TARGET: subentry.data[CONF_TARGET]},
-        )
+        target = subentry.data[CONF_TARGET]
+        # Links saved before the admin-only option existed have no require_admin.
+        require_admin = subentry.data.get(CONF_REQUIRE_ADMIN, False)
+        if target.startswith("/"):
+            await async_register_panel(
+                hass,
+                frontend_url_path=url_path,
+                webcomponent_name=WEBCOMPONENT_NAME,
+                sidebar_title=subentry.title,
+                sidebar_icon=subentry.data[CONF_ICON],
+                module_url=MODULE_URL,
+                config={CONF_TARGET: target},
+                require_admin=require_admin,
+            )
+        else:
+            # The frontend's own webpage panel, as the old panel_iframe used.
+            async_register_built_in_panel(
+                hass,
+                "iframe",
+                sidebar_title=subentry.title,
+                sidebar_icon=subentry.data[CONF_ICON],
+                frontend_url_path=url_path,
+                config={"url": target},
+                require_admin=require_admin,
+            )
         entry.runtime_data.append(url_path)
 
     entry.async_on_unload(entry.add_update_listener(_async_reload))

@@ -2,15 +2,16 @@
 
 ## Project overview
 
-Home Assistant custom integration (HACS) that adds UI-configured sidebar links to any Home Assistant path. Python on the Home Assistant custom component framework, plus one small JS web component. No runtime dependencies.
+Home Assistant custom integration (HACS) that adds UI-configured sidebar links to Home Assistant paths and external web pages. Python on the Home Assistant custom component framework, plus one small JS web component. No runtime dependencies.
 
 ## How it works
 
-- One config entry (`single_config_entry`); each sidebar link is a `link` config subentry with an icon and a target path in its data and the sidebar title as its subentry title.
+- One config entry (`single_config_entry`); each sidebar link is a `link` config subentry with `icon`, `target` and `require_admin` in its data and the sidebar title as its subentry title.
 - `async_setup` serves `custom_components/sidebar_links/frontend/sidebar-links-redirect.js` at `/sidebar_links/sidebar-links-redirect.js`.
-- `async_setup_entry` registers one `panel_custom` panel per subentry at `sidebar-link-<subentry id>`; the web component navigates to the target with `history.replaceState` and a `location-changed` event.
+- `async_setup_entry` registers one panel per subentry at `sidebar-link-<subentry id>`, with the subentry's `require_admin`. A target starting with `/` gets a `panel_custom` panel whose web component navigates there with `history.replaceState` and a `location-changed` event. An `http(s)://` target gets the frontend's built-in `iframe` panel (`config: {url}`), which handles URL sanitizing and mixed-content errors itself.
 - Any subentry change fires the entry's update listener, which reloads the entry. `runtime_data` lists the panels the entry registered, so unload removes exactly those, including the panel of a subentry that was just deleted.
-- Targets must start with `/` (not `//`): `replaceState` can't leave the origin.
+- The config flow only accepts a path starting with `/` (not `//`, which is another origin that `replaceState` can't reach) or an `http`/`https` URL with a host.
+- Links saved before `require_admin` existed don't have it; setup reads it with a `False` default.
 
 ## Setup
 

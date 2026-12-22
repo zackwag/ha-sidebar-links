@@ -1,8 +1,8 @@
 # Sidebar Links
 
-Adds Home Assistant sidebar entries that open any page in Home Assistant, such as `/config/logs` or `/config/automation/dashboard`, configured entirely from the UI.
+Adds Home Assistant sidebar entries, configured entirely from the UI, that open any page in Home Assistant, such as `/config/logs` or `/config/automation/dashboard`, or an external web page.
 
-Each link registers a panel through `panel_custom`, the same core API a YAML `panel_custom:` block uses, so nothing patches the frontend.
+Path links register a panel through `panel_custom`, the same core API a YAML `panel_custom:` block uses. Web page links use Home Assistant's own web page panel. Nothing patches the frontend.
 
 ## Installation
 
@@ -16,8 +16,9 @@ Open the **Sidebar Links** integration and select **Add link**. Each link has:
 
 - **Title**: the text shown in the sidebar.
 - **Icon**: any `mdi:` icon.
-- **Path**: a Home Assistant path that starts with `/`, e.g. `/config/logs`.
+- **Path or URL**: a Home Assistant path that starts with `/`, e.g. `/config/logs`, or a web page URL that starts with `http://` or `https://`.
+- **Admins only**: hides the link from users who aren't administrators.
 
 Edit or delete a link from the same page. To reorder or hide links, long-press the **Home Assistant** title at the top of the sidebar.
 
-External sites aren't supported. Use a **Webpage** dashboard for those.
+Web pages open inside Home Assistant, so the site has to allow being embedded in a frame. If Home Assistant is served over `https://`, the page must be too, or the browser blocks it.

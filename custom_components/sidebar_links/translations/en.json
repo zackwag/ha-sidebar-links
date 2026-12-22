@@ -21,11 +21,13 @@
           "data": {
             "title": "Title",
             "icon": "Icon",
-            "target": "Path"
+            "target": "Path or URL",
+            "require_admin": "Admins only"
           },
           "data_description": {
             "title": "Text shown in the sidebar.",
-            "target": "Home Assistant path to open, e.g. /config/logs."
+            "target": "A Home Assistant path like /config/logs, or a web page URL starting with https://.",
+            "require_admin": "Hide this link from users who aren't administrators."
           }
         },
         "reconfigure": {
@@ -33,17 +35,19 @@
           "data": {
             "title": "Title",
             "icon": "Icon",
-            "target": "Path"
+            "target": "Path or URL",
+            "require_admin": "Admins only"
           },
           "data_description": {
             "title": "Text shown in the sidebar.",
-            "target": "Home Assistant path to open, e.g. /config/logs."
+            "target": "A Home Assistant path like /config/logs, or a web page URL starting with https://.",
+            "require_admin": "Hide this link from users who aren't administrators."
           }
         }
       },
       "error": {
         "title_required": "Enter a title.",
-        "invalid_target": "Enter a path that starts with /, e.g. /config/logs."
+        "invalid_target": "Enter a path that starts with / (e.g. /config/logs) or a URL that starts with http:// or https://."
       },
       "abort": {
         "reconfigure_successful": "Re-configuration was successful"
