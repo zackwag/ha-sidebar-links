@@ -6,6 +6,7 @@ from typing import Any
 from urllib.parse import urlparse
 
 import voluptuous as vol
+from homeassistant.components.frontend import DATA_PANELS
 from homeassistant.config_entries import (
     ConfigEntry,
     ConfigFlow,
@@ -13,8 +14,13 @@ from homeassistant.config_entries import (
     ConfigSubentryFlow,
     SubentryFlowResult,
 )
-from homeassistant.core import callback
-from homeassistant.helpers.selector import BooleanSelector, IconSelector, TextSelector
+from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers.selector import (
+    BooleanSelector,
+    BooleanSelectorConfig,
+    IconSelector,
+    TextSelector,
+)
 
 from .const import (
     CONF_ICON,
@@ -25,17 +31,46 @@ from .const import (
     SUBENTRY_TYPE_LINK,
 )
 
-LINK_SCHEMA = vol.Schema(
-    {
-        vol.Required(CONF_TITLE): TextSelector(),
-        vol.Required(CONF_ICON, default="mdi:link"): IconSelector(),
-        vol.Required(CONF_TARGET): TextSelector(),
-        vol.Required(CONF_REQUIRE_ADMIN, default=False): BooleanSelector(),
-    }
-)
+
+def _link_schema(admin_page: bool) -> vol.Schema:
+    """Link form; the admin toggle is locked on when the path is an admin-only page."""
+    return vol.Schema(
+        {
+            vol.Required(CONF_TITLE): TextSelector(),
+            vol.Required(CONF_ICON, default="mdi:link"): IconSelector(),
+            vol.Required(CONF_TARGET): TextSelector(),
+            vol.Required(CONF_REQUIRE_ADMIN, default=False): BooleanSelector(
+                BooleanSelectorConfig(read_only=admin_page)
+            ),
+        }
+    )
 
 
-def _clean_link(user_input: dict[str, Any]) -> tuple[dict[str, Any], dict[str, str]]:
+def _is_admin_page(hass: HomeAssistant, target: str | None) -> bool:
+    """Whether the path opens a panel Home Assistant only shows to admins."""
+    if not target or not target.startswith("/"):
+        return False
+    panel = hass.data.get(DATA_PANELS, {}).get(urlparse(target).path.split("/")[1])
+    return panel is not None and panel.require_admin
+
+
+def _show_link_form(
+    flow: ConfigSubentryFlow, step_id: str, values: dict[str, Any] | None, errors: dict[str, str]
+) -> SubentryFlowResult:
+    """Show the link form for a step."""
+    admin_page = _is_admin_page(flow.hass, (values or {}).get(CONF_TARGET))
+    if admin_page:
+        values = {**values, CONF_REQUIRE_ADMIN: True}
+    return flow.async_show_form(
+        step_id=step_id,
+        data_schema=flow.add_suggested_values_to_schema(_link_schema(admin_page), values),
+        errors=errors,
+    )
+
+
+def _clean_link(
+    hass: HomeAssistant, user_input: dict[str, Any]
+) -> tuple[dict[str, Any], dict[str, str]]:
     """Strip the link's fields and validate them."""
     link = {**user_input}
     link[CONF_TITLE] = link[CONF_TITLE].strip()
@@ -50,6 +85,9 @@ def _clean_link(user_input: dict[str, Any]) -> tuple[dict[str, Any], dict[str, s
     is_webpage = url.scheme in ("http", "https") and bool(url.netloc)
     if not (is_path or is_webpage):
         errors[CONF_TARGET] = "invalid_target"
+    # The form doesn't submit a read-only toggle, so set it here.
+    elif _is_admin_page(hass, target):
+        link[CONF_REQUIRE_ADMIN] = True
     return link, errors
 
 
@@ -80,14 +118,10 @@ class LinkSubentryFlow(ConfigSubentryFlow):
         """Add a link."""
         errors: dict[str, str] = {}
         if user_input is not None:
-            link, errors = _clean_link(user_input)
+            link, errors = _clean_link(self.hass, user_input)
             if not errors:
                 return self.async_create_entry(title=link.pop(CONF_TITLE), data=link)
-        return self.async_show_form(
-            step_id="user",
-            data_schema=self.add_suggested_values_to_schema(LINK_SCHEMA, user_input),
-            errors=errors,
-        )
+        return _show_link_form(self, "user", user_input, errors)
 
     async def async_step_reconfigure(
         self, user_input: dict[str, Any] | None = None
@@ -96,15 +130,11 @@ class LinkSubentryFlow(ConfigSubentryFlow):
         subentry = self._get_reconfigure_subentry()
         errors: dict[str, str] = {}
         if user_input is not None:
-            link, errors = _clean_link(user_input)
+            link, errors = _clean_link(self.hass, user_input)
             if not errors:
                 return self.async_update_and_abort(
                     self._get_entry(), subentry, title=link.pop(CONF_TITLE), data=link
                 )
-        return self.async_show_form(
-            step_id="reconfigure",
-            data_schema=self.add_suggested_values_to_schema(
-                LINK_SCHEMA, user_input or {CONF_TITLE: subentry.title, **subentry.data}
-            ),
-            errors=errors,
+        return _show_link_form(
+            self, "reconfigure", user_input or {CONF_TITLE: subentry.title, **subentry.data}, errors
         )

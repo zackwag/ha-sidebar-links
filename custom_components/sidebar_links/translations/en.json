@@ -27,7 +27,7 @@
           "data_description": {
             "title": "Text shown in the sidebar.",
             "target": "A Home Assistant path like /config/logs, or a web page URL starting with https://.",
-            "require_admin": "Hide this link from users who aren't administrators."
+            "require_admin": "Hide this link from users who aren't administrators. Always on for pages only administrators can open, like /config."
           }
         },
         "reconfigure": {
@@ -41,7 +41,7 @@
           "data_description": {
             "title": "Text shown in the sidebar.",
             "target": "A Home Assistant path like /config/logs, or a web page URL starting with https://.",
-            "require_admin": "Hide this link from users who aren't administrators."
+            "require_admin": "Hide this link from users who aren't administrators. Always on for pages only administrators can open, like /config."
           }
         }
       },

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import pytest
 from homeassistant import config_entries
+from homeassistant.components.frontend import async_register_built_in_panel
 from homeassistant.config_entries import ConfigSubentryData
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
@@ -143,3 +144,90 @@ async def test_reconfigure_link(hass: HomeAssistant) -> None:
         "target": "/config/tools",
         "require_admin": True,
     }
+
+
+def _register_panels(hass: HomeAssistant) -> None:
+    async_register_built_in_panel(hass, "config", require_admin=True)
+    async_register_built_in_panel(hass, "lovelace", frontend_url_path="lovelace")
+
+
+def _admin_field(result) -> tuple[bool, object]:
+    """Return the admin toggle's read_only flag and suggested value."""
+    [key] = [k for k in result["data_schema"].schema if k == "require_admin"]
+    read_only = result["data_schema"].schema[key].config.get("read_only", False)
+    return read_only, (key.description or {}).get("suggested_value")
+
+
+@pytest.mark.parametrize(
+    ("target", "require_admin"),
+    [
+        ("/config/logs", True),
+        ("/config", True),
+        ("/lovelace/0", False),
+        ("/not-a-panel", False),
+        ("https://example.com", False),
+    ],
+)
+async def test_add_link_forces_admin_for_admin_pages(
+    hass: HomeAssistant, target: str, require_admin: bool
+) -> None:
+    _register_panels(hass)
+    entry = await _entry(hass)
+    result = await hass.config_entries.subentries.async_init(
+        (entry.entry_id, SUBENTRY_TYPE_LINK), context={"source": config_entries.SOURCE_USER}
+    )
+    assert _admin_field(result)[0] is False
+
+    result = await hass.config_entries.subentries.async_configure(
+        result["flow_id"],
+        {"title": "Link", "icon": "mdi:link", "target": target, "require_admin": False},
+    )
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert next(iter(entry.subentries.values())).data["require_admin"] is require_admin
+
+
+async def test_reconfigure_locks_admin_toggle_for_admin_page(hass: HomeAssistant) -> None:
+    _register_panels(hass)
+    entry = await _entry(
+        hass,
+        ConfigSubentryData(
+            data={"icon": "mdi:text", "target": "/config/logs"},
+            subentry_type=SUBENTRY_TYPE_LINK,
+            title="Logs",
+            unique_id=None,
+        ),
+    )
+    subentry_id = next(iter(entry.subentries))
+    result = await hass.config_entries.subentries.async_init(
+        (entry.entry_id, SUBENTRY_TYPE_LINK),
+        context={"source": config_entries.SOURCE_RECONFIGURE, "subentry_id": subentry_id},
+    )
+    assert _admin_field(result) == (True, True)
+
+    # The frontend leaves read-only fields out of what it submits.
+    result = await hass.config_entries.subentries.async_configure(
+        result["flow_id"], {"title": "Logs", "icon": "mdi:text", "target": "/config/logs"}
+    )
+    assert result["reason"] == "reconfigure_successful"
+    assert entry.subentries[subentry_id].data["require_admin"] is True
+
+
+async def test_reconfigure_leaves_admin_toggle_editable_elsewhere(hass: HomeAssistant) -> None:
+    _register_panels(hass)
+    entry = await _entry(
+        hass,
+        ConfigSubentryData(
+            data={"icon": "mdi:view-dashboard", "target": "/lovelace/0", "require_admin": True},
+            subentry_type=SUBENTRY_TYPE_LINK,
+            title="Home",
+            unique_id=None,
+        ),
+    )
+    result = await hass.config_entries.subentries.async_init(
+        (entry.entry_id, SUBENTRY_TYPE_LINK),
+        context={
+            "source": config_entries.SOURCE_RECONFIGURE,
+            "subentry_id": next(iter(entry.subentries)),
+        },
+    )
+    assert _admin_field(result) == (False, True)

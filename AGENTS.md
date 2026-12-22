@@ -12,6 +12,7 @@ Home Assistant custom integration (HACS) that adds UI-configured sidebar links t
 - Any subentry change fires the entry's update listener, which reloads the entry. `runtime_data` lists the panels the entry registered, so unload removes exactly those, including the panel of a subentry that was just deleted.
 - The config flow only accepts a path starting with `/` (not `//`, which is another origin that `replaceState` can't reach) or an `http`/`https` URL with a host.
 - Links saved before `require_admin` existed don't have it; setup reads it with a `False` default.
+- `require_admin` is forced on when the path's first segment is a panel registered with `require_admin` (looked up in `hass.data[DATA_PANELS]`, so `/config/...`, `/marketplace` and admin-only apps are covered without a hardcoded list). The reconfigure form shows the toggle checked with `read_only`; the frontend doesn't submit read-only fields, so `_clean_link` sets the value rather than trusting the form.
 
 ## Setup
 
