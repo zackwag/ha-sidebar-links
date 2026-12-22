@@ -1,15 +1,45 @@
-# Agent instructions
+# AGENTS.md
 
-This file is a stub. It hasn't been filled in yet for this repo.
+## Project overview
 
-If you're an AI coding agent and you've just scanned this repo (read
-through the source, the README, the build/test setup, etc.), open a
-separate PR that fills in this file with what you found: how to build
-and test the project, code conventions, directory layout, anything else
-a fresh agent would otherwise have to rediscover. Don't bundle that PR
-with unrelated work.
+Home Assistant custom integration (HACS) that adds UI-configured sidebar links to any Home Assistant path. Python on the Home Assistant custom component framework, plus one small JS web component. No runtime dependencies.
 
-While you're at it, if the repo has an actual contribution process worth
-documenting (how to file issues, PR expectations, code style beyond what
-CI already enforces), consider adding a `CONTRIBUTING.md` too — but only
-if there's real content, not another stub.
+## How it works
+
+- One config entry (`single_config_entry`); each sidebar link is a `link` config subentry with an icon and a target path in its data and the sidebar title as its subentry title.
+- `async_setup` serves `custom_components/sidebar_links/frontend/sidebar-links-redirect.js` at `/sidebar_links/sidebar-links-redirect.js`.
+- `async_setup_entry` registers one `panel_custom` panel per subentry at `sidebar-link-<subentry id>`; the web component navigates to the target with `history.replaceState` and a `location-changed` event.
+- Any subentry change fires the entry's update listener, which reloads the entry. `runtime_data` lists the panels the entry registered, so unload removes exactly those, including the panel of a subentry that was just deleted.
+- Targets must start with `/` (not `//`): `replaceState` can't leave the origin.
+
+## Setup
+
+```sh
+pip install -r requirements_test.txt
+```
+
+## Test
+
+```sh
+pytest
+ruff format --check .
+ruff check .
+```
+
+Tests use `pytest-homeassistant-custom-component`. The test environment has no frontend build, so `tests/conftest.py` marks `frontend`, `http` and `panel_custom` as loaded and mocks `hass.http`; panels are asserted through `hass.data[DATA_PANELS]`.
+
+`habluetooth` is pinned in `requirements_test.txt` to Home Assistant's own constraint, because the test plugin patches an API newer versions dropped. Bump it together with Home Assistant.
+
+CI also runs hassfest and HACS validation (`.github/workflows/validate.yml`).
+
+## Repository structure
+
+- `custom_components/sidebar_links/`: the integration (config flow, panel registration, `frontend/` web component, `strings.json` and `translations/en.json`, kept in sync)
+- `tests/`: pytest suite
+- `scripts/configure-repo.sh`: repo settings script from `zackwag/repo-template`
+- `hacs.json`: HACS metadata
+
+## Commit and PR conventions
+
+- Conventional Commits for commit messages and PR titles, enforced in CI. PRs are squash-merged, so the PR title becomes the commit on `main`.
+- Releases come from release-please, which also bumps `manifest.json`'s `version`. Don't hand-edit `CHANGELOG.md` or versions.
