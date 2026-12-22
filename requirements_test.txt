@@ -1,0 +1,5 @@
+pytest>=9.0.3
+pytest-asyncio>=1.4.0
+pytest-homeassistant-custom-component>=0.13.375
+# shortcut: matches homeassistant's package_constraints; the test plugin patches an API newer habluetooth dropped. Bump with homeassistant.
+habluetooth==7.1.2

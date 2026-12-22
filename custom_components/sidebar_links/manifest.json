@@ -1,0 +1,20 @@
+{
+  "domain": "sidebar_links",
+  "name": "Sidebar Links",
+  "codeowners": [
+    "@zackwag"
+  ],
+  "config_flow": true,
+  "dependencies": [
+    "frontend",
+    "http",
+    "panel_custom"
+  ],
+  "documentation": "https://github.com/zackwag/ha-sidebar-links",
+  "integration_type": "service",
+  "iot_class": "calculated",
+  "issue_tracker": "https://github.com/zackwag/ha-sidebar-links/issues",
+  "requirements": [],
+  "single_config_entry": true,
+  "version": "0.0.0"
+}
