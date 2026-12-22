@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.0](https://github.com/zackwag/ha-sidebar-links/compare/v0.1.0...v0.2.0) (2026-12-22)
+
+
+### Features
+
+* add web page links and an admin-only option ([#7](https://github.com/zackwag/ha-sidebar-links/issues/7)) ([b55877c](https://github.com/zackwag/ha-sidebar-links/commit/b55877c8d062b003461489955004155c14e908d8))
+
 ## 0.1.0 (2026-12-22)
 
 
