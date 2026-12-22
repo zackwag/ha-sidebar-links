@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.0](https://github.com/zackwag/ha-sidebar-links/compare/v0.2.0...v0.3.0) (2026-12-22)
+
+
+### Features
+
+* lock the admin-only toggle for admin-only pages ([#9](https://github.com/zackwag/ha-sidebar-links/issues/9)) ([74fe4f5](https://github.com/zackwag/ha-sidebar-links/commit/74fe4f54419ebb1253eef51d693f771cceb7be0b))
+
 ## [0.2.0](https://github.com/zackwag/ha-sidebar-links/compare/v0.1.0...v0.2.0) (2026-12-22)
 
 
