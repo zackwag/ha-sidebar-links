@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from typing import Any
+from urllib.parse import urlparse
 
 import voluptuous as vol
 from homeassistant.config_entries import (
@@ -13,15 +14,23 @@ from homeassistant.config_entries import (
     SubentryFlowResult,
 )
 from homeassistant.core import callback
-from homeassistant.helpers.selector import IconSelector, TextSelector
+from homeassistant.helpers.selector import BooleanSelector, IconSelector, TextSelector
 
-from .const import CONF_ICON, CONF_TARGET, CONF_TITLE, DOMAIN, SUBENTRY_TYPE_LINK
+from .const import (
+    CONF_ICON,
+    CONF_REQUIRE_ADMIN,
+    CONF_TARGET,
+    CONF_TITLE,
+    DOMAIN,
+    SUBENTRY_TYPE_LINK,
+)
 
 LINK_SCHEMA = vol.Schema(
     {
         vol.Required(CONF_TITLE): TextSelector(),
         vol.Required(CONF_ICON, default="mdi:link"): IconSelector(),
         vol.Required(CONF_TARGET): TextSelector(),
+        vol.Required(CONF_REQUIRE_ADMIN, default=False): BooleanSelector(),
     }
 )
 
@@ -34,8 +43,12 @@ def _clean_link(user_input: dict[str, Any]) -> tuple[dict[str, Any], dict[str, s
     errors: dict[str, str] = {}
     if not link[CONF_TITLE]:
         errors[CONF_TITLE] = "title_required"
-    # "//host" is protocol-relative, i.e. another site; replaceState can't go there.
-    if not link[CONF_TARGET].startswith("/") or link[CONF_TARGET].startswith("//"):
+    target = link[CONF_TARGET]
+    # "//host" is protocol-relative: another site, which the redirect can't reach.
+    is_path = target.startswith("/") and not target.startswith("//")
+    url = urlparse(target)
+    is_webpage = url.scheme in ("http", "https") and bool(url.netloc)
+    if not (is_path or is_webpage):
         errors[CONF_TARGET] = "invalid_target"
     return link, errors
 
