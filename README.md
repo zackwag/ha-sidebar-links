@@ -17,7 +17,7 @@ Open the **Sidebar Links** integration and select **Add link**. Each link has:
 - **Title**: the text shown in the sidebar.
 - **Icon**: any `mdi:` icon.
 - **Path or URL**: a Home Assistant path that starts with `/`, e.g. `/config/logs`, or a web page URL that starts with `http://` or `https://`.
-- **Admins only**: hides the link from users who aren't administrators.
+- **Admins only**: hides the link from users who aren't administrators. It's always on for pages only administrators can open, such as anything under `/config`: a link added to one is saved as admin-only, and editing it shows the toggle checked and locked.
 
 Edit or delete a link from the same page. To reorder or hide links, long-press the **Home Assistant** title at the top of the sidebar.
 
