@@ -21,7 +21,3 @@ Open the **Sidebar Links** integration and select **Add link**. Each link has:
 Edit or delete a link from the same page. To reorder or hide links, long-press the **Home Assistant** title at the top of the sidebar.
 
 External sites aren't supported. Use a **Webpage** dashboard for those.
-
-## Migrating from a `panel_custom` redirect
-
-If you use the common `panel-redirect.js` YAML approach, add the same links here, then remove the `panel_custom:` entries from your configuration and the JS file from `www/`, and restart.
