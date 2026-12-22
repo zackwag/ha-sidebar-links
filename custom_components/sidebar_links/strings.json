@@ -1,0 +1,53 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "description": "Sets up Sidebar Links. Add links from this integration's page afterwards."
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "[%key:common::config_flow::abort::single_instance_allowed%]"
+    }
+  },
+  "config_subentries": {
+    "link": {
+      "entry_type": "Link",
+      "initiate_flow": {
+        "user": "Add link"
+      },
+      "step": {
+        "user": {
+          "title": "Add sidebar link",
+          "data": {
+            "title": "Title",
+            "icon": "Icon",
+            "target": "Path"
+          },
+          "data_description": {
+            "title": "Text shown in the sidebar.",
+            "target": "Home Assistant path to open, e.g. /config/logs."
+          }
+        },
+        "reconfigure": {
+          "title": "Edit sidebar link",
+          "data": {
+            "title": "Title",
+            "icon": "Icon",
+            "target": "Path"
+          },
+          "data_description": {
+            "title": "Text shown in the sidebar.",
+            "target": "Home Assistant path to open, e.g. /config/logs."
+          }
+        }
+      },
+      "error": {
+        "title_required": "Enter a title.",
+        "invalid_target": "Enter a path that starts with /, e.g. /config/logs."
+      },
+      "abort": {
+        "reconfigure_successful": "[%key:common::config_flow::abort::reconfigure_successful%]"
+      }
+    }
+  }
+}
