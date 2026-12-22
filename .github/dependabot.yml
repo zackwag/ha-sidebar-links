@@ -1,0 +1,16 @@
+version: 2
+updates:
+  # Keeps the workflows' actions current. Add an entry per package
+  # ecosystem the repo uses (gomod, pip, npm, docker, ...). Minor and patch
+  # updates are grouped per ecosystem, so a week's updates run CI once per
+  # group rather than once per package; major updates still get their own PR.
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    commit-message:
+      prefix: "ci"
+      include: "scope"
+    groups:
+      minor-and-patch:
+        update-types: ["minor", "patch"]
